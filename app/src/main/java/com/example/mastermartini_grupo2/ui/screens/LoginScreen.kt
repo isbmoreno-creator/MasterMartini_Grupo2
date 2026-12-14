@@ -38,6 +38,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.mastermartini_grupo2.viewmodel.UserViewModel
+import com.example.mastermartini_grupo2.model.User
+import androidx.compose.material3.TextButton
 
 private val VerdeMasterMartini = Color(0xFF005B4F)
 private val DoradoMasterMartini = Color(0xFFC9A500)
@@ -45,9 +47,10 @@ private val DoradoMasterMartini = Color(0xFFC9A500)
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LoginScreen(
-    onLoginClick: (String, String, (Boolean) -> Unit) -> Unit,
+    onLoginClick: (String, String, (User?) -> Unit) -> Unit,
     onLoginSuccess: () -> Unit,
-    onBackClick: () -> Unit
+    onBackClick: () -> Unit,
+    onForgotPasswordClick: () -> Unit
 ) {
 
     val userViewModel: UserViewModel = viewModel()
@@ -185,13 +188,15 @@ fun LoginScreen(
 
                     } else {
 
-                        onLoginClick(correo, contrasena) { resultado ->
+                        onLoginClick(correo, contrasena) { usuario ->
 
-                            if (resultado) {
+                            if (usuario != null) {
+
                                 onLoginSuccess()
+
                             } else {
-                                mensajeError =
-                                    "Correo o contraseña incorrectos."
+
+                                mensajeError = "Correo o contraseña incorrectos."
                             }
                         }
                     }
@@ -208,6 +213,15 @@ fun LoginScreen(
                     text = "Iniciar sesión",
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold
+                )
+
+            }
+            TextButton(
+                onClick = onForgotPasswordClick
+            ) {
+                Text(
+                    text = "¿Olvidaste tu contraseña?",
+                    color = VerdeMasterMartini
                 )
             }
 

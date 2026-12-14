@@ -9,5 +9,6 @@ data class User(
     val tipoNegocio: String,
     val tamanoNegocio: String,
     val preferenciasContenido: String,
-    val contrasena: String
+    val contrasena: String,
+    val rol: String
 )

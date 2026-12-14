@@ -27,16 +27,19 @@ class UserViewModel(application: Application) : AndroidViewModel(application) {
         return repository.getUser()
     }
 
+    suspend fun getUsers(): List<User> {
+        return repository.getUsers()
+    }
+
     fun validateUser(user: User): Boolean {
         return getValidationErrors(user).isEmpty()
     }
 
     fun getValidationErrors(user: User): Set<String> {
+
         val errors = mutableSetOf<String>()
 
-        if (user.nombre.isBlank()) {
-            errors.add("nombre")
-        }
+        if (user.nombre.isBlank()) errors.add("nombre")
 
         if (user.correo.isBlank() || !isValidEmail(user.correo)) {
             errors.add("correo")
@@ -82,6 +85,7 @@ class UserViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private fun isValidRut(rut: String): Boolean {
+
         val rutLimpio = rut
             .replace(".", "")
             .replace("-", "")
@@ -98,7 +102,9 @@ class UserViewModel(application: Application) : AndroidViewModel(application) {
         var multiplicador = 2
 
         for (i in cuerpo.length - 1 downTo 0) {
+
             suma += cuerpo[i].digitToInt() * multiplicador
+
             multiplicador++
 
             if (multiplicador == 8) {
@@ -138,19 +144,44 @@ class UserViewModel(application: Application) : AndroidViewModel(application) {
     fun validarLogin(
         correo: String,
         contrasena: String,
+        onResult: (User?) -> Unit
+    ) {
+
+        viewModelScope.launch {
+
+            val usuario = repository.validarLogin(
+                correo,
+                contrasena
+            )
+
+            onResult(usuario)
+        }
+    }
+
+    fun updateUserRole(
+        correo: String,
+        nuevoRol: String
+    ) {
+
+        viewModelScope.launch {
+
+            repository.updateUserRole(
+                correo,
+                nuevoRol
+            )
+        }
+    }
+
+    fun recuperarContrasena(
+        correo: String,
+        nuevaContrasena: String,
         onResult: (Boolean) -> Unit
     ) {
         viewModelScope.launch {
-
-            val usuario = repository.getUser()
-
-            val resultado = usuario != null &&
-                    usuario.correo.equals(
-                        correo.trim(),
-                        ignoreCase = true
-                    ) &&
-                    usuario.contrasena == contrasena.trim()
-
+            val resultado = repository.recuperarContrasena(
+                correo,
+                nuevaContrasena
+            )
             onResult(resultado)
         }
     }

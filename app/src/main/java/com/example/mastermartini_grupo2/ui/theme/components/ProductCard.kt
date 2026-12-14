@@ -23,8 +23,10 @@ import coil.compose.AsyncImage
 fun ProductCard(
     product: Product,
     onDelete: () -> Unit,
-    onEdit: () -> Unit
+    onEdit: () -> Unit,
+    puedeAdministrarProductos: Boolean
 ) {
+
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
@@ -35,6 +37,7 @@ fun ProductCard(
             defaultElevation = 4.dp
         )
     ) {
+
         Column {
 
             // Fotografía del producto
@@ -86,32 +89,38 @@ fun ProductCard(
                     color = DoradoMasterMartini
                 )
 
-                Spacer(
-                    modifier = Modifier.height(8.dp)
-                )
+                // ==========================================
+                // BOTONES DE ADMINISTRACIÓN
+                // ==========================================
 
-                // Botones como los de Recetas
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End
-                ) {
+                if (puedeAdministrarProductos) {
 
-                    TextButton(
-                        onClick = onEdit
+                    Spacer(
+                        modifier = Modifier.height(8.dp)
+                    )
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.End
                     ) {
-                        Text(
-                            text = "Editar",
-                            color = VerdeMasterMartini
-                        )
-                    }
 
-                    TextButton(
-                        onClick = onDelete
-                    ) {
-                        Text(
-                            text = "Eliminar",
-                            color = Color.Red
-                        )
+                        TextButton(
+                            onClick = onEdit
+                        ) {
+                            Text(
+                                text = "Editar",
+                                color = VerdeMasterMartini
+                            )
+                        }
+
+                        TextButton(
+                            onClick = onDelete
+                        ) {
+                            Text(
+                                text = "Eliminar",
+                                color = Color.Red
+                            )
+                        }
                     }
                 }
             }

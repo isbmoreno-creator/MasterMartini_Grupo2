@@ -16,13 +16,15 @@ import com.example.mastermartini_grupo2.ui.theme.VerdeMasterMartini
 import com.example.mastermartini_grupo2.ui.theme.components.ProductCard
 import com.example.mastermartini_grupo2.viewmodel.ProductViewModel
 import com.example.mastermartini_grupo2.model.Product
+import com.example.mastermartini_grupo2.model.obtenerRolUsuario
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProductListScreen(
     onBackClick: () -> Unit,
     productViewModel: ProductViewModel,
-    onAddProductClick: (ProductViewModel) -> Unit
+    onAddProductClick: (ProductViewModel) -> Unit,
+    rolUsuario: String
 ) {
 
     val viewModel = productViewModel
@@ -49,6 +51,10 @@ fun ProductListScreen(
     val filteredProducts = products.filter {
         it.name.contains(search, ignoreCase = true)
     }
+    val rol = obtenerRolUsuario(rolUsuario)
+
+    val puedeAdministrarProductos =
+        rol.puedeAdministrarProductos()
 
     Scaffold(
         topBar = {
@@ -103,13 +109,16 @@ fun ProductListScreen(
                 modifier = Modifier.height(20.dp)
             )
 
-            Button(
-                onClick = {
-                    onAddProductClick(viewModel)
-                },
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text("Agregar producto")
+            if (puedeAdministrarProductos) {
+
+                Button(
+                    onClick = {
+                        onAddProductClick(viewModel)
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Agregar producto")
+                }
             }
 
             Spacer(
@@ -157,12 +166,18 @@ fun ProductListScreen(
                             product = product,
 
                             onDelete = {
-                                productToDelete = product
+                                if (puedeAdministrarProductos) {
+                                    productToDelete = product
+                                }
                             },
 
                             onEdit = {
-                                selectedProduct = product
-                            }
+                                if (puedeAdministrarProductos) {
+                                    selectedProduct = product
+                                }
+                            },
+
+                            puedeAdministrarProductos = puedeAdministrarProductos
                         )
                     }
                 }
