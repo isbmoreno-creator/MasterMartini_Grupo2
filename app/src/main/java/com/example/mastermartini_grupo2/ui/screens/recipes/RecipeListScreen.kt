@@ -19,6 +19,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -43,10 +46,12 @@ fun RecipeListScreen(
 
 
     val apiRecipes by recipeViewModel.apiRecipes.collectAsState()
+    val errorMisRecetas by recipeViewModel.errorMisRecetas.collectAsState()
 
     // ESTADOS DE CARGA Y ERROR
     val isLoading by recipeViewModel.isLoading.collectAsState()
     val error by recipeViewModel.error.collectAsState()
+
 
 
     var selectedTab by remember { mutableIntStateOf(0) }
@@ -433,9 +438,13 @@ fun RecipeListScreen(
 
             AddRecipeDialog(
 
-                onAgregar = { newRecipe ->
+                onAgregar = { newRecipe, imageUri ->
 
-                    recipeViewModel.addRecipe(newRecipe)
+                    recipeViewModel.addRecipe(
+                        newRecipe,
+                        imageUri
+                    )
+
                     showDialog = false
                 },
 
@@ -459,9 +468,13 @@ fun RecipeListScreen(
                     editingLocalRecipe = null
                 },
 
-                onSave = { updatedRecipe ->
+                onSave = { updatedRecipe, imageUri ->
 
-                    recipeViewModel.updateRecipe(updatedRecipe)
+                    recipeViewModel.updateRecipe(
+                        updatedRecipe,
+                        imageUri
+                    )
+
                     editingLocalRecipe = null
                 }
             )
@@ -768,9 +781,8 @@ fun ApiRecipeDetailScreen(
 fun EditLocalRecipeDialog(
     recipe: Recipe,
     onDismiss: () -> Unit,
-    onSave: (Recipe) -> Unit
+    onSave: (Recipe, Uri?) -> Unit
 ) {
-
     var name by remember(recipe.id) {
         mutableStateOf(recipe.name)
     }
@@ -783,68 +795,107 @@ fun EditLocalRecipeDialog(
         mutableStateOf(recipe.estimatedTime)
     }
 
-    AlertDialog(
+    var imageUri by remember(recipe.id) {
+        mutableStateOf<Uri?>(null)
+    }
 
+    val selectorImagen = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri ->
+        if (uri != null) {
+            imageUri = uri
+        }
+    }
+
+    val imagenAnterior = recipe.imagePath?.let {
+        if (it.startsWith("http")) {
+            it
+        } else {
+            "http://10.0.2.2:8080$it"
+        }
+    }
+
+    AlertDialog(
         onDismissRequest = onDismiss,
 
         title = {
-            Text("Editar receta")
+            Text(
+                text = "Editar receta",
+                color = VerdeMasterMartini,
+                fontWeight = FontWeight.Bold
+            )
         },
 
         text = {
-
             Column(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-
                 OutlinedTextField(
                     value = name,
-                    onValueChange = {
-                        name = it
-                    },
-                    label = {
-                        Text("Nombre")
-                    },
+                    onValueChange = { name = it },
+                    label = { Text("Nombre") },
+                    modifier = Modifier.fillMaxWidth(),
                     singleLine = true
                 )
 
                 OutlinedTextField(
                     value = description,
-                    onValueChange = {
-                        description = it
-                    },
-                    label = {
-                        Text("Descripción")
-                    }
+                    onValueChange = { description = it },
+                    label = { Text("Descripción") },
+                    modifier = Modifier.fillMaxWidth(),
+                    minLines = 3
                 )
 
                 OutlinedTextField(
                     value = estimatedTime,
-                    onValueChange = {
-                        estimatedTime = it
-                    },
-                    label = {
-                        Text("Tiempo estimado")
-                    },
+                    onValueChange = { estimatedTime = it },
+                    label = { Text("Tiempo estimado") },
+                    modifier = Modifier.fillMaxWidth(),
                     singleLine = true
                 )
+
+                Button(
+                    onClick = {
+                        selectorImagen.launch("image/*")
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = VerdeMasterMartini,
+                        contentColor = DoradoMasterMartini
+                    )
+                ) {
+                    Text("Cambiar fotografía")
+                }
+
+                AsyncImage(
+                    model = imageUri ?: imagenAnterior,
+                    contentDescription = "Fotografía de la receta",
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(150.dp)
+                )
+
+                if (imageUri != null) {
+                    Text(
+                        text = "Nueva fotografía seleccionada",
+                        color = VerdeMasterMartini
+                    )
+                }
             }
         },
 
         confirmButton = {
-
             TextButton(
                 onClick = {
-
                     onSave(
                         recipe.copy(
-                            name = name,
-                            description = description,
-                            estimatedTime = estimatedTime
-                        )
+                            name = name.trim(),
+                            description = description.trim(),
+                            estimatedTime = estimatedTime.trim()
+                        ),
+                        imageUri
                     )
                 },
-
                 enabled = name.isNotBlank() &&
                         description.isNotBlank() &&
                         estimatedTime.isNotBlank()
@@ -854,7 +905,6 @@ fun EditLocalRecipeDialog(
         },
 
         dismissButton = {
-
             TextButton(onClick = onDismiss) {
                 Text("Cancelar")
             }
