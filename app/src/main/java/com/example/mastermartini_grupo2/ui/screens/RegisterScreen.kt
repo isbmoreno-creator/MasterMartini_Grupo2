@@ -46,6 +46,9 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.DropdownMenuItem
 private val VerdeMasterMartini = Color(0xFF005B4F)
 private val DoradoMasterMartini = Color(0xFFC9A500)
 
@@ -69,6 +72,8 @@ fun RegisterScreen(
     val errores = remember { mutableStateOf(setOf<String>()) }
     val registroExitoso = remember { mutableStateOf(false) }
     var contrasena by remember { mutableStateOf("") }
+    var rol by remember { mutableStateOf("Cliente") }
+    var rolExpanded by remember { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
@@ -346,6 +351,50 @@ fun RegisterScreen(
                     }
                 )
 
+                ExposedDropdownMenuBox(
+                    expanded = rolExpanded,
+                    onExpandedChange = {
+                        rolExpanded = !rolExpanded
+                    }
+                ) {
+                    TextField(
+                        value = rol,
+                        onValueChange = {},
+                        readOnly = true,
+                        label = { Text("Rol") },
+                        trailingIcon = {
+                            ExposedDropdownMenuDefaults.TrailingIcon(
+                                expanded = rolExpanded
+                            )
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .menuAnchor()
+                    )
+
+                    ExposedDropdownMenu(
+                        expanded = rolExpanded,
+                        onDismissRequest = {
+                            rolExpanded = false
+                        }
+                    ) {
+                        listOf(
+                            "Administrador",
+                            "Supervisor",
+                            "Vendedor",
+                            "Cliente"
+                        ).forEach { opcion ->
+                            DropdownMenuItem(
+                                text = { Text(opcion) },
+                                onClick = {
+                                    rol = opcion
+                                    rolExpanded = false
+                                }
+                            )
+                        }
+                    }
+                }
+
                 Button(
                     onClick = {
 
@@ -358,7 +407,8 @@ fun RegisterScreen(
                             tipoNegocio = tipoNegocio.value,
                             tamanoNegocio = tamanoNegocio.value,
                             preferenciasContenido = preferenciasContenido.value,
-                            contrasena = contrasena
+                            contrasena = contrasena,
+                            rol = rol
                         )
 
                         val validationErrors =
