@@ -1,3 +1,4 @@
+
 package com.example.mastermartini_grupo2.repository
 
 import android.content.Context
@@ -21,16 +22,11 @@ class UserRepository(private val context: Context) {
 
     // Obtener todos los usuarios
     suspend fun getUsers(): List<User> {
-
         val preferences = context.dataStore.data.first()
-
         val json = preferences[USUARIOS] ?: return emptyList()
 
         return try {
-            gson.fromJson(
-                json,
-                Array<User>::class.java
-            ).toList()
+            gson.fromJson(json, Array<User>::class.java).toList()
         } catch (e: Exception) {
             emptyList()
         }
@@ -38,23 +34,30 @@ class UserRepository(private val context: Context) {
 
     // Agregar un usuario
     suspend fun addUser(user: User) {
-
-        val usuarios = getUsers().toMutableList()
-
-        usuarios.add(user)
-
         context.dataStore.edit { preferences ->
 
-            preferences[USUARIOS] = gson.toJson(usuarios)
+            val usuarios = try {
+                gson.fromJson(
+                    preferences[USUARIOS] ?: "[]",
+                    Array<User>::class.java
+                ).toMutableList()
+            } catch (e: Exception) {
+                mutableListOf()
+            }
 
-            // Dejamos este usuario como usuario actualmente conectado
+            usuarios.removeAll {
+                it.correo.equals(user.correo, ignoreCase = true)
+            }
+
+            usuarios.add(user)
+
+            preferences[USUARIOS] = gson.toJson(usuarios)
             preferences[USUARIO_ACTUAL] = user.correo
         }
     }
 
     // Actualizar usuario
     suspend fun updateUser(user: User) {
-
         val usuarios = getUsers().toMutableList()
 
         val posicion = usuarios.indexOfFirst {
@@ -63,21 +66,18 @@ class UserRepository(private val context: Context) {
 
         if (posicion != -1) {
             usuarios[posicion] = user
-        }
 
-        context.dataStore.edit { preferences ->
-
-            preferences[USUARIOS] = gson.toJson(usuarios)
+            context.dataStore.edit { preferences ->
+                preferences[USUARIOS] = gson.toJson(usuarios)
+            }
         }
     }
 
-    // Obtener el usuario actualmente conectado
+    // Obtener usuario actualmente conectado
     suspend fun getUser(): User? {
-
         val preferences = context.dataStore.data.first()
 
-        val correoActual = preferences[USUARIO_ACTUAL]
-            ?: return null
+        val correoActual = preferences[USUARIO_ACTUAL] ?: return null
 
         return getUsers().firstOrNull {
             it.correo.equals(correoActual, ignoreCase = true)
@@ -86,26 +86,20 @@ class UserRepository(private val context: Context) {
 
     // Buscar usuario por correo
     suspend fun getUserByEmail(correo: String): User? {
-
         return getUsers().firstOrNull {
             it.correo.equals(correo.trim(), ignoreCase = true)
         }
     }
 
-    // Cambiar el usuario actualmente conectado
+    // Cambiar usuario actualmente conectado
     suspend fun setCurrentUser(correo: String) {
-
         context.dataStore.edit { preferences ->
             preferences[USUARIO_ACTUAL] = correo
         }
     }
 
-    // Cambiar el rol de un usuario
-    suspend fun updateUserRole(
-        correo: String,
-        nuevoRol: String
-    ) {
-
+    // Cambiar rol de usuario
+    suspend fun updateUserRole(correo: String, nuevoRol: String) {
         val usuarios = getUsers().toMutableList()
 
         val posicion = usuarios.indexOfFirst {
@@ -113,12 +107,7 @@ class UserRepository(private val context: Context) {
         }
 
         if (posicion != -1) {
-
-            val usuarioActualizado = usuarios[posicion].copy(
-                rol = nuevoRol
-            )
-
-            usuarios[posicion] = usuarioActualizado
+            usuarios[posicion] = usuarios[posicion].copy(rol = nuevoRol)
 
             context.dataStore.edit { preferences ->
                 preferences[USUARIOS] = gson.toJson(usuarios)
@@ -131,7 +120,6 @@ class UserRepository(private val context: Context) {
         correo: String,
         contrasena: String
     ): User? {
-
         val usuario = getUsers().firstOrNull {
             it.correo.equals(correo.trim(), ignoreCase = true) &&
                     it.contrasena == contrasena.trim()
@@ -144,7 +132,11 @@ class UserRepository(private val context: Context) {
         return usuario
     }
 
-    suspend fun recuperarContrasena(correo: String, nuevaContrasena: String): Boolean {
+    // Recuperar contraseña
+    suspend fun recuperarContrasena(
+        correo: String,
+        nuevaContrasena: String
+    ): Boolean {
         val usuarios = getUsers().toMutableList()
 
         val posicion = usuarios.indexOfFirst {
@@ -155,16 +147,21 @@ class UserRepository(private val context: Context) {
             return false
         }
 
-        val usuarioActualizado = usuarios[posicion].copy(
+        usuarios[posicion] = usuarios[posicion].copy(
             contrasena = nuevaContrasena
         )
-
-        usuarios[posicion] = usuarioActualizado
 
         context.dataStore.edit { preferences ->
             preferences[USUARIOS] = gson.toJson(usuarios)
         }
 
         return true
+    }
+
+    // Limpiar datos para aislar las pruebas unitarias
+    suspend fun clearDataForTest() {
+        context.dataStore.edit { preferences ->
+            preferences.clear()
+        }
     }
 }

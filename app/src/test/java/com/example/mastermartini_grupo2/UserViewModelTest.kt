@@ -184,7 +184,8 @@ class UserViewModelTest {
             tipoNegocio = "Restaurante",
             tamanoNegocio = "Mediana",
             preferenciasContenido = "Recetas",
-            contrasena = "123456"
+            contrasena = "123456",
+            rol = "usuario"
         )
     }
 }
